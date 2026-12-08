@@ -4,16 +4,16 @@ program Eclipses;
 { Date of solar eclipses }
 
 uses
-  SysUtils, Classes,
+  SysUtils,
   Moon; { https://github.com/wp-xyz/delphimoon }
 
 const
   CSolarEclipse = TRUE; { Uniquement les éclipses solaires }
+  CDefaultLastYear = 2099;
 
-{$DEFINE FRENCH}
 {$IFDEF FRENCH}
 const
-  CFrench: array[TEclipse] of string = (
+  CEclipseName: array[TEclipse] of string = (
     { none          } '',
     { partial       } 'partielle',
     { noncentral    } 'non centrale',
@@ -22,27 +22,59 @@ const
     { total         } 'totale',
     { halfshadow    } 'pénombrale'
   );
+  CDateFormat = 'dd"/"mm"/"yyyy hh:nn "TT"';
+  CInvalidYear = 'Année invalide : ';
+  CInvalidRange = 'L''année de début est postérieure à l''année de fin';
+{$ELSE}
+const
+  CEclipseName: array[TEclipse] of string = (
+    { none          } '',
+    { partial       } 'partial',
+    { noncentral    } 'non-central',
+    { circular      } 'annular',
+    { circulartotal } 'hybrid',
+    { total         } 'total',
+    { halfshadow    } 'penumbral'
+  );
+  CDateFormat = 'dd"-"mm"-"yyyy hh:nn "TT"';
+  CInvalidYear = 'Invalid year: ';
+  CInvalidRange = 'First year is after last year';
 {$ENDIF}
 
-var
-  fromDate, toDate, dt: TDateTime;
-  ecl: TEclipse;
-  
+function YearParam(AIndex, ADefault: integer): integer;
 begin
-  fromDate := EncodeDate(CurrentYear, 1, 1);
-  toDate   := EncodeDate(2099, 12, 31);
-  
-  dt := fromDate;
-  repeat
+  if ParamCount < AIndex then
+    Exit(ADefault);
+  result := StrToIntDef(ParamStr(AIndex), 0);
+  if (result < 1) or (result > 9998) then
+  begin
+    WriteLn(ErrOutput, CInvalidYear, ParamStr(AIndex));
+    Halt(1);
+  end;
+end;
+
+var
+  firstYear, lastYear: integer;
+  toDate, dt: TDateTime;
+  ecl: TEclipse;
+
+begin
+  firstYear := YearParam(1, CurrentYear);
+  lastYear  := YearParam(2, CDefaultLastYear);
+  if firstYear > lastYear then
+  begin
+    WriteLn(ErrOutput, CInvalidRange);
+    Halt(1);
+  end;
+
+  dt     := EncodeDate(firstYear, 1, 1);
+  toDate := EncodeDate(lastYear + 1, 1, 1);
+
+  ecl := NextEclipse(dt, CSolarEclipse);
+  while dt < toDate do
+  begin
+    WriteLn(FormatDateTime(CDateFormat, dt), ' ', CEclipseName[ecl]);
+    dt := dt + 1;
     ecl := NextEclipse(dt, CSolarEclipse);
-    if dt <= toDate then
-      WriteLn(
-        {$IFDEF FRENCH}
-        FormatDateTime('dd"/"mm"/"yyyy hh:nn', dt), ' ', CFrench[ecl]
-        {$ELSE}
-        FormatDateTime('dd-mm-yyyy hh:nn', dt), ' ', ecl
-        {$ENDIF}
-      );
-    dt := dt + 24;
-  until dt >= toDate;
+  end;
 end.

@@ -7,6 +7,11 @@ TARGETS := $(SOURCES:%.pas=%)
 
 UNITS := units
 
+FIRST_YEAR := 2026
+LAST_YEAR := 2099
+TABLE_FR := eclipses-solaires-$(FIRST_YEAR)-$(LAST_YEAR).txt
+TABLE_EN := solar-eclipses-$(FIRST_YEAR)-$(LAST_YEAR).txt
+
 PFLAGS := -Mobjfpc -Sh
 PFLAGS += -Fu$(DMOON)
 PFLAGS += -FU$(UNITS)
@@ -28,7 +33,18 @@ $(UNITS):
 %: %.pas $(DMOON) $(UNITS) Makefile
 	fpc $(PFLAGS) $<
 
-.PHONY: DOC.md
+eclipses-fr: eclipses.pas $(DMOON) $(UNITS) Makefile
+	fpc $(PFLAGS) -dFRENCH -o$@ $<
+
+tables: $(TABLE_FR) $(TABLE_EN)
+
+$(TABLE_FR): eclipses-fr
+	./eclipses-fr $(FIRST_YEAR) $(LAST_YEAR) > $@
+
+$(TABLE_EN): eclipses
+	./eclipses $(FIRST_YEAR) $(LAST_YEAR) > $@
+
+.PHONY: DOC.md tables
 DOC.md:
 	printf '\n%s\n' '# DelphiMoon documentation' > $@
 	cat doc/*.md >> $@
@@ -37,4 +53,4 @@ clean:
 	rm -fv $(UNITS)/*.o $(UNITS)/*.ppu
 
 distclean: clean
-	rm -fv $(TARGETS) *.exe
+	rm -fv $(TARGETS) eclipses-fr *.exe
