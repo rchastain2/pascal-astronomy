@@ -4,6 +4,7 @@ DMOON := ../delphimoon
 
 SOURCES := $(wildcard *.pas)
 TARGETS := $(SOURCES:%.pas=%)
+FR_TARGETS := eclipses-fr seasons-fr
 
 UNITS := units
 
@@ -33,7 +34,7 @@ $(UNITS):
 %: %.pas $(DMOON) $(UNITS) Makefile
 	fpc $(PFLAGS) $<
 
-eclipses-fr: eclipses.pas $(DMOON) $(UNITS) Makefile
+%-fr: %.pas $(DMOON) $(UNITS) Makefile
 	fpc $(PFLAGS) -dFRENCH -o$@ $<
 
 tables: $(TABLE_FR) $(TABLE_EN)
@@ -53,4 +54,4 @@ clean:
 	rm -fv $(UNITS)/*.o $(UNITS)/*.ppu
 
 distclean: clean
-	rm -fv $(TARGETS) eclipses-fr *.exe
+	rm -fv $(TARGETS) $(FR_TARGETS) *.exe
